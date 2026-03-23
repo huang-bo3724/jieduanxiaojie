@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>阶段小结报告 - 高保真原型</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; }
+    
+    /* ========== 布局 ========== */
+    .backend-layout { display: flex; min-height: 100vh; }
+    .main-area { flex: 1; display: flex; flex-direction: column; }
+    .header { height: 56px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+    .header-title { font-size: 18px; font-weight: 500; }
+    .content { flex: 1; padding: 24px; overflow: auto; }
+    
+    /* ========== 报告详情卡片 ========== */
+    .report-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; overflow: hidden; }
+    .report-header { padding: 20px 24px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .report-meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .report-title { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+    .status-badge { padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+    .status-pending { background: #e6f7ff; color: #1890ff; }
+    .status-done { background: #f6ffed; color: #52c41a; }
+    .status-published { background: #f0f5ff; color: #597ef7; }
+    .report-actions { display: flex; gap: 12px; }
+    .btn { padding: 8px 16px; border-radius: 6px; font-size: 14px; cursor: pointer; border: none; font-weight: 500; }
+    .btn-primary { background: #1890ff; color: #fff; }
+    .btn-primary:hover { background: #40a9ff; }
+    .btn-default { background: #fff; color: #333; border: 1px solid #d9d9d9; }
+    .btn-default:hover { border-color: #1890ff; color: #1890ff; }
+    
+    /* ========== 报告内容区域 ========== */
+    .report-body { padding: 24px; }
+    .section { margin-bottom: 28px; }
+    .section:last-child { margin-bottom: 0; }
+    .section-title { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #1890ff; display: inline-block; }
+    
+    /* 基本信息 - 报告头部横幅 */
+    .basic-info-banner { display: flex; align-items: stretch; justify-content: space-between; background: #f5f5f5; padding: 20px 24px; border-radius: 8px; gap: 32px; flex-wrap: wrap; }
+    .basic-info-main { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+    .basic-info-name { font-size: 18px; font-weight: 600; color: #1a1a1a; }
+    .basic-info-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; }
+    .basic-info-metric { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .basic-info-metric .label { font-size: 13px; color: #8c8c8c; }
+    .basic-info-metric .value { font-size: 14px; color: #1a1a1a; font-weight: 500; }
+    .basic-info-right { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; border-left: 1px solid #e8e8e8; padding-left: 24px; }
+    .basic-info-title { font-size: 18px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; line-height: 1.4; }
+    .basic-info-date { font-size: 14px; font-weight: 600; color: #595959; }
+    
+    /* 主诉 */
+    .chief-complaint { background: #fafafa; padding: 16px; border-radius: 6px; line-height: 1.8; font-size: 14px; color: #333; }
+    
+    /* 图表区域 */
+    .chart-section { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .chart-section.full-width { grid-template-columns: 1fr; }
+    .chart-card { background: #fff; border-radius: 8px; padding: 16px; border: 1px solid #e8e8e8; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .chart-card-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #333; }
+    .chart-placeholder { height: 180px; background: #fff; border-radius: 6px; position: relative; border: 1px solid #e8e8e8; padding: 8px; }
+    .chart-placeholder svg { width: 100%; height: 100%; display: block; }
+    .chart-legend { display: flex; justify-content: center; gap: 16px; margin-top: 8px; font-size: 11px; color: #8c8c8c; }
+    .chart-freq { font-size: 12px; color: #bfbfbf; margin-top: 6px; }
+    
+    /* 血糖表格 */
+    .glucose-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .glucose-table th, .glucose-table td { padding: 8px 6px; border: 1px solid #e8e8e8; text-align: center; }
+    .glucose-table th:first-child, .glucose-table td:first-child { min-width: 50px; }
+    .glucose-table th { background: #fafafa; font-weight: 500; color: #333; }
+    .glucose-table .abnormal { color: #ff4d4f; font-weight: 500; }
+    
+    /* 营养双柱图 */
+    .nutrition-bars { display: flex; align-items: flex-end; justify-content: space-around; height: 180px; padding: 0 20px 24px; gap: 8px; }
+    .nutrition-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .nutrition-bars-wrap { display: flex; gap: 6px; align-items: flex-end; height: 140px; }
+    .nutrition-bar { width: 20px; border-radius: 4px 4px 0 0; min-height: 4px; }
+    .nutrition-bar.recommended { background: #91d5ff; }
+    .nutrition-bar.actual { background: #52c41a; }
+    .nutrition-bar.nutrition-bar-empty { background: transparent; min-height: 4px; height: 24px; width: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #bfbfbf; border: 1px dashed #d9d9d9; border-radius: 4px; }
+    .nutrition-day-label { font-size: 11px; color: #8c8c8c; }
+    .nutrition-value-label { font-size: 10px; color: #595959; line-height: 1; }
+    
+    /* 空状态 */
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #bfbfbf; font-size: 14px; gap: 8px; height: 180px; }
+    .empty-state-icon { font-size: 32px; opacity: 0.5; }
+    
+    /* 产检报告/医嘱/建议 - 非打印内容 */
+    .exam-result table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .exam-result th, .exam-result td { padding: 10px 12px; border: 1px solid #e8e8e8; text-align: left; }
+    .exam-result th { background: #fafafa; font-weight: 500; color: #333; }
+    .exam-result .abnormal { color: #ff4d4f; font-weight: 500; }
+    .exam-result .ref-range { color: #8c8c8c; font-size: 12px; }
+    .advice-text { padding: 16px; background: #fafafa; border-radius: 6px; line-height: 1.8; font-size: 14px; white-space: pre-wrap; }
+    
+    @media (max-width: 900px) {
+      .chart-section { grid-template-columns: 1fr; }
+      .basic-info-right { border-left: none; padding-left: 0; padding-top: 16px; border-top: 1px solid #e8e8e8; align-items: flex-start; }
+    }
+    
+    /* ========== 打印样式 ========== */
+    @media print {
+      /* 打印时仅显示打印预览弹窗内容 */
+      body * { visibility: hidden; }
+      .print-modal, .print-modal * { visibility: visible; }
+      .print-modal { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: auto !important; background: #fff !important; }
+      .print-modal .print-modal-header { display: none !important; }
+      .print-modal .print-modal-body { padding: 0 !important; }
+      .print-footer { display: block !important; visibility: visible; }
+      .section { break-inside: avoid; margin-bottom: 20px; }
+      .chart-section { break-inside: avoid; }
+    }
+    
+    .print-footer { display: none; }
+    .print-modal .print-footer { display: block !important; text-align: center; font-size: 10px; color: #666; margin: 12px 0; }
+    
+    /* 打印预览弹窗 - 黑白样式覆盖（仅弹窗内生效） */
+    .print-modal .section-title { border-bottom-color: #333 !important; }
+    .print-modal .glucose-table .abnormal { color: #1a1a1a !important; }
+    .print-modal .nutrition-bar.recommended { background: transparent !important; border: 1.5px dashed #595959 !important; box-sizing: border-box !important; }
+    .print-modal .nutrition-bar.actual { background: #333 !important; }
+    .print-modal [stroke="#ff4d4f"] { stroke: #595959 !important; }
+    .print-modal [stroke="#fa8c16"] { stroke: #8c8c8c !important; }
+    .print-modal [stroke="#52c41a"],
+    .print-modal [stroke="#1890ff"],
+    .print-modal [stroke="#722ed1"] { stroke: #1a1a1a !important; }
+    .print-modal circle[stroke="#52c41a"],
+    .print-modal circle[stroke="#1890ff"],
+    .print-modal circle[stroke="#722ed1"] { stroke: #1a1a1a !important; }
+    .print-modal rect[fill="#1890ff"] { fill: #333 !important; opacity: 1 !important; }
+    /* 图例黑白覆盖 */
+    .print-modal [style*="#ff4d4f"],
+    .print-modal [style*="#fa8c16"] { border-top-color: #595959 !important; border-top-style: dashed !important; background: transparent !important; }
+    .print-modal [style*="background:#52c41a"],
+    .print-modal [style*="background:#1890ff"],
+    .print-modal [style*="background:#722ed1"] { background: #1a1a1a !important; }
+    .print-modal [style*="background:#91d5ff"] { background: transparent !important; border: 1.5px dashed #595959 !important; border-radius: 2px !important; }
+    
+    /* 打印预览弹窗 */
+    .print-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 24px; }
+    .print-modal.show { display: flex; }
+    .print-modal-content { background: #fff; border-radius: 8px; max-width: 210mm; width: 100%; max-height: 90vh; overflow: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+    .print-modal-header { padding: 16px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .print-modal-header h3 { font-size: 16px; }
+    .print-modal-body { padding: 24px; }
+  </style>
+</head>
+<body>
+  <div class="backend-layout">
+    <main class="main-area">
+      <header class="header">
+        <span class="header-title">阶段小结报告</span>
+        <span style="font-size: 14px; color: #8c8c8c;">管家 · 张小明</span>
+      </header>
+      <div class="content">
+        <div class="report-card">
+          <div class="report-header">
+            <div class="report-meta">
+              <h1 class="report-title">李梅 · 阶段小结</h1>
+              <span class="status-badge status-pending">待产检</span>
+              <span style="font-size: 14px; color: #8c8c8c;">报告周期：2025-03-10 至 2025-03-20</span>
+            </div>
+            <div class="report-actions">
+              <button class="btn btn-primary" onclick="openPrintPreview()">打印</button>
+              <button class="btn btn-default no-print">返回列表</button>
+            </div>
+          </div>
+          <div class="report-body" id="report-content">
+            <!-- 1. 基本信息 -->
+            <section class="section">
+              <div class="basic-info-banner">
+                <div class="basic-info-main">
+                  <div class="basic-info-name">姓名：李梅</div>
+                  <div class="basic-info-metrics">
+                    <div class="basic-info-metric"><span class="label">孕前体重：</span><span class="value">55.2kg</span></div>
+                    <div class="basic-info-metric"><span class="label">身高：</span><span class="value">164cm</span></div>
+                    <div class="basic-info-metric"><span class="label">孕期BMI：</span><span class="value">20.5</span></div>
+                    <div class="basic-info-metric"><span class="label">预产期：</span><span class="value">2025-06-15</span></div>
+                    <div class="basic-info-metric"><span class="label">孕周：</span><span class="value">28周2天</span></div>
+                    <div class="basic-info-metric"><span class="label">胎数：</span><span class="value">单胎</span></div>
+                  </div>
+                </div>
+                <div class="basic-info-right">
+                  <div class="basic-info-title">孕期居家阶段性<br>健康数据报告</div>
+                  <div class="basic-info-date">2025-03-10 - 2025-03-20</div>
+                </div>
+              </div>
+            </section>
+            
+            <!-- 2. 近期主诉 -->
+            <section class="section">
+              <h2 class="section-title">近期主诉</h2>
+              <div class="chief-complaint">
+                3.6号反馈晨起有轻微脚踝水肿，午后加重，抬高下肢可缓解，建议适当休息、减少站立时间并抬高下肢，后续水肿得到缓解。
+              </div>
+            </section>
+            
+            <!-- 3. 居家监测数据 -->
+            <section class="section">
+              <h2 class="section-title">居家监测数据</h2>
+              
+              <!-- 体重 + 血压并排 -->
+              <div class="chart-section">
+                <div class="chart-card">
+                  <div class="chart-card-title">体重趋势图 (kg)</div>
+                  <div class="chart-placeholder">
+                    <svg viewBox="0 0 380 160" preserveAspectRatio="xMidYMid meet">
+                      <!-- 网格线 -->
+                      <g stroke="#f0f0f0" stroke-width="1">
+                        <line x1="50" y1="20" x2="50" y2="120"/><line x1="50" y1="120" x2="360" y2="120"/>
+                        <line x1="50" y1="100" x2="360" y2="100"/><line x1="50" y1="80" x2="360" y2="80"/>
+                        <line x1="50" y1="60" x2="360" y2="60"/><line x1="50" y1="40" x2="360" y2="40"/>
+                        <line x1="120" y1="20" x2="120" y2="120"/><line x1="190" y1="20" x2="190" y2="120"/>
+                        <line x1="260" y1="20" x2="260" y2="120"/><line x1="330" y1="20" x2="330" y2="120"/>
+                      </g>
+                      <!-- Y轴刻度 -->
+                      <text x="45" y="25" font-size="10" fill="#8c8c8c" text-anchor="end">62</text>
+                      <text x="45" y="70" font-size="10" fill="#8c8c8c" text-anchor="end">58</text>
+                      <text x="45" y="125" font-size="10" fill="#8c8c8c" text-anchor="end">54</text>
+                      <!-- X轴刻度 -->
+                      <text x="85" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-10</text>
+                      <text x="155" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-12</text>
+                      <text x="225" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-14</text>
+                      <text x="295" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-16</text>
+                      <text x="345" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-18</text>
+                      <!-- 上限-虚线 -->
+                      <polyline fill="none" stroke="#ff4d4f" stroke-width="1.5" stroke-dasharray="4 2" points="50,38 120,40 190,42 260,44 330,46"/>
+                      <!-- 下限-虚线 -->
+                      <polyline fill="none" stroke="#fa8c16" stroke-width="1.5" stroke-dasharray="4 2" points="50,95 120,92 190,90 260,88 330,86"/>
+                      <!-- 体重值 -->
+                      <polyline fill="none" stroke="#52c41a" stroke-width="2" points="50,110 120,100 190,95 260,88 330,82"/>
+                      <circle cx="50" cy="110" r="3" fill="#fff" stroke="#52c41a" stroke-width="1.5"/>
+                      <circle cx="120" cy="100" r="3" fill="#fff" stroke="#52c41a" stroke-width="1.5"/>
+                      <circle cx="190" cy="95" r="3" fill="#fff" stroke="#52c41a" stroke-width="1.5"/>
+                      <circle cx="260" cy="88" r="3" fill="#fff" stroke="#52c41a" stroke-width="1.5"/>
+                      <circle cx="330" cy="82" r="3" fill="#fff" stroke="#52c41a" stroke-width="1.5"/>
+                      <text x="50" y="104" font-size="10" fill="#333" text-anchor="middle">55.2</text>
+                      <text x="120" y="94" font-size="10" fill="#333" text-anchor="middle">56.1</text>
+                      <text x="190" y="89" font-size="10" fill="#333" text-anchor="middle">56.6</text>
+                      <text x="260" y="82" font-size="10" fill="#333" text-anchor="middle">57.2</text>
+                      <text x="330" y="76" font-size="10" fill="#333" text-anchor="middle">57.8</text>
+                    </svg>
+                  </div>
+                  <div class="chart-legend">
+                    <span><span style="display:inline-block;width:10px;height:0;border-top:2px dashed #ff4d4f;vertical-align:middle;margin-right:4px"></span>上限</span>
+                    <span><span style="display:inline-block;width:10px;height:0;border-top:2px dashed #fa8c16;vertical-align:middle;margin-right:4px"></span>下限</span>
+                    <span><span style="display:inline-block;width:10px;height:2px;background:#52c41a;vertical-align:middle;margin-right:4px"></span>体重值</span>
+                  </div>
+                  <div class="chart-freq">建议每周监测一次，7:00</div>
+                </div>
+                <div class="chart-card">
+                  <div class="chart-card-title">血压趋势图 (mmHg)</div>
+                  <div class="chart-placeholder">
+                    <svg viewBox="0 0 380 160" preserveAspectRatio="xMidYMid meet">
+                      <!-- 网格线 -->
+                      <g stroke="#f0f0f0" stroke-width="1">
+                        <line x1="50" y1="20" x2="50" y2="120"/><line x1="50" y1="120" x2="360" y2="120"/>
+                        <line x1="50" y1="100" x2="360" y2="100"/><line x1="50" y1="80" x2="360" y2="80"/>
+                        <line x1="50" y1="60" x2="360" y2="60"/><line x1="50" y1="40" x2="360" y2="40"/>
+                        <line x1="120" y1="20" x2="120" y2="120"/><line x1="190" y1="20" x2="190" y2="120"/>
+                        <line x1="260" y1="20" x2="260" y2="120"/><line x1="330" y1="20" x2="330" y2="120"/>
+                      </g>
+                      <!-- Y轴刻度 -->
+                      <text x="45" y="25" font-size="10" fill="#8c8c8c" text-anchor="end">140</text>
+                      <text x="45" y="70" font-size="10" fill="#8c8c8c" text-anchor="end">90</text>
+                      <text x="45" y="125" font-size="10" fill="#8c8c8c" text-anchor="end">60</text>
+                      <!-- X轴刻度 -->
+                      <text x="85" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-10</text>
+                      <text x="155" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-12</text>
+                      <text x="225" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-14</text>
+                      <text x="295" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-16</text>
+                      <text x="345" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-18</text>
+                      <!-- 收缩压正常范围 90-140：虚线 -->
+                      <polyline fill="none" stroke="#ff4d4f" stroke-width="1.5" stroke-dasharray="4 2" points="50,20 120,22 190,24 260,26 330,28"/>
+                      <polyline fill="none" stroke="#fa8c16" stroke-width="1.5" stroke-dasharray="4 2" points="50,70 120,68 190,66 260,64 330,62"/>
+                      <!-- 舒张压正常范围 60-90：虚线 -->
+                      <polyline fill="none" stroke="#fa8c16" stroke-width="1.5" stroke-dasharray="2 3" points="50,120 120,118 190,116 260,114 330,112"/>
+                      <!-- 收缩压实际值 -->
+                      <polyline fill="none" stroke="#1890ff" stroke-width="2" points="50,50 120,46 190,48 260,44 330,40"/>
+                      <!-- 舒张压实际值 -->
+                      <polyline fill="none" stroke="#52c41a" stroke-width="2" points="50,85 120,82 190,80 260,78 330,75"/>
+                      <circle cx="50" cy="50" r="2.5" fill="#fff" stroke="#1890ff" stroke-width="1.2"/>
+                      <circle cx="120" cy="46" r="2.5" fill="#fff" stroke="#1890ff" stroke-width="1.2"/>
+                      <circle cx="190" cy="48" r="2.5" fill="#fff" stroke="#1890ff" stroke-width="1.2"/>
+                      <circle cx="260" cy="44" r="2.5" fill="#fff" stroke="#1890ff" stroke-width="1.2"/>
+                      <circle cx="330" cy="40" r="2.5" fill="#fff" stroke="#1890ff" stroke-width="1.2"/>
+                      <circle cx="50" cy="85" r="2.5" fill="#fff" stroke="#52c41a" stroke-width="1.2"/>
+                      <circle cx="120" cy="82" r="2.5" fill="#fff" stroke="#52c41a" stroke-width="1.2"/>
+                      <circle cx="190" cy="80" r="2.5" fill="#fff" stroke="#52c41a" stroke-width="1.2"/>
+                      <circle cx="260" cy="78" r="2.5" fill="#fff" stroke="#52c41a" stroke-width="1.2"/>
+                      <circle cx="330" cy="75" r="2.5" fill="#fff" stroke="#52c41a" stroke-width="1.2"/>
+                      <text x="50" y="44" font-size="9" fill="#333" text-anchor="middle">121</text>
+                      <text x="120" y="40" font-size="9" fill="#333" text-anchor="middle">124</text>
+                      <text x="190" y="42" font-size="9" fill="#333" text-anchor="middle">123</text>
+                      <text x="260" y="38" font-size="9" fill="#333" text-anchor="middle">126</text>
+                      <text x="330" y="34" font-size="9" fill="#333" text-anchor="middle">128</text>
+                      <text x="50" y="98" font-size="9" fill="#333" text-anchor="middle">75</text>
+                      <text x="120" y="95" font-size="9" fill="#333" text-anchor="middle">77</text>
+                      <text x="190" y="93" font-size="9" fill="#333" text-anchor="middle">78</text>
+                      <text x="260" y="91" font-size="9" fill="#333" text-anchor="middle">79</text>
+                      <text x="330" y="88" font-size="9" fill="#333" text-anchor="middle">80</text>
+                    </svg>
+                  </div>
+                  <div class="chart-legend">
+                    <span><span style="display:inline-block;width:10px;height:0;border-top:2px dashed #ff4d4f;vertical-align:middle;margin-right:4px"></span>收缩压正常(90-140)</span>
+                    <span><span style="display:inline-block;width:10px;height:0;border-top:2px dashed #fa8c16;vertical-align:middle;margin-right:4px"></span>舒张压正常(60-90)</span>
+                    <span><span style="display:inline-block;width:10px;height:2px;background:#1890ff;vertical-align:middle;margin-right:4px"></span>收缩压</span>
+                    <span><span style="display:inline-block;width:10px;height:2px;background:#52c41a;vertical-align:middle;margin-right:4px"></span>舒张压</span>
+                  </div>
+                  <div class="chart-freq">建议每日两次，8:00、20:00</div>
+                </div>
+              </div>
+              
+              <!-- 胎动 + 胎监并排 -->
+              <div class="chart-section" style="margin-top: 20px;">
+                <div class="chart-card">
+                  <div class="chart-card-title">胎动趋势图 (次/2小时)</div>
+                  <div class="chart-placeholder">
+                    <svg viewBox="0 0 380 160" preserveAspectRatio="xMidYMid meet">
+                      <!-- 网格线 -->
+                      <g stroke="#f0f0f0" stroke-width="1">
+                        <line x1="50" y1="20" x2="50" y2="120"/><line x1="50" y1="120" x2="360" y2="120"/>
+                        <line x1="50" y1="100" x2="360" y2="100"/><line x1="50" y1="80" x2="360" y2="80"/>
+                        <line x1="50" y1="60" x2="360" y2="60"/><line x1="50" y1="40" x2="360" y2="40"/>
+                        <line x1="120" y1="20" x2="120" y2="120"/><line x1="190" y1="20" x2="190" y2="120"/>
+                        <line x1="260" y1="20" x2="260" y2="120"/><line x1="330" y1="20" x2="330" y2="120"/>
+                      </g>
+                      <!-- Y轴刻度 -->
+                      <text x="45" y="25" font-size="10" fill="#8c8c8c" text-anchor="end">20</text>
+                      <text x="45" y="70" font-size="10" fill="#8c8c8c" text-anchor="end">10</text>
+                      <text x="45" y="125" font-size="10" fill="#8c8c8c" text-anchor="end">0</text>
+                      <!-- X轴刻度 -->
+                      <text x="85" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-10</text>
+                      <text x="155" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-12</text>
+                      <text x="225" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-14</text>
+                      <text x="295" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-16</text>
+                      <text x="345" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-18</text>
+                      <!-- 胎动柱状图 -->
+                      <rect x="70" y="75" width="28" height="45" fill="#1890ff" opacity="0.85" rx="2"/>
+                      <rect x="140" y="55" width="28" height="65" fill="#1890ff" opacity="0.85" rx="2"/>
+                      <rect x="210" y="65" width="28" height="55" fill="#1890ff" opacity="0.85" rx="2"/>
+                      <rect x="280" y="50" width="28" height="70" fill="#1890ff" opacity="0.85" rx="2"/>
+                      <rect x="350" y="60" width="28" height="60" fill="#1890ff" opacity="0.85" rx="2"/>
+                      <text x="84" y="70" font-size="10" fill="#333" text-anchor="middle">9</text>
+                      <text x="154" y="50" font-size="10" fill="#333" text-anchor="middle">13</text>
+                      <text x="224" y="60" font-size="10" fill="#333" text-anchor="middle">11</text>
+                      <text x="294" y="45" font-size="10" fill="#333" text-anchor="middle">14</text>
+                      <text x="364" y="55" font-size="10" fill="#333" text-anchor="middle">12</text>
+                    </svg>
+                  </div>
+                  <div class="chart-legend">
+                    <span><span style="display:inline-block;width:10px;height:10px;background:#1890ff;vertical-align:middle;margin-right:4px;opacity:0.85;border-radius:2px"></span>胎动次数</span>
+                  </div>
+                  <div class="chart-freq">建议每天监测一次，20:00</div>
+                </div>
+                <div class="chart-card">
+                  <div class="chart-card-title">胎监趋势图 (次/分)</div>
+                  <div class="chart-placeholder">
+                    <svg viewBox="0 0 380 160" preserveAspectRatio="xMidYMid meet">
+                      <!-- 网格线 -->
+                      <g stroke="#f0f0f0" stroke-width="1">
+                        <line x1="50" y1="20" x2="50" y2="120"/><line x1="50" y1="120" x2="360" y2="120"/>
+                        <line x1="50" y1="100" x2="360" y2="100"/><line x1="50" y1="80" x2="360" y2="80"/>
+                        <line x1="50" y1="60" x2="360" y2="60"/><line x1="50" y1="40" x2="360" y2="40"/>
+                        <line x1="120" y1="20" x2="120" y2="120"/><line x1="190" y1="20" x2="190" y2="120"/>
+                        <line x1="260" y1="20" x2="260" y2="120"/><line x1="330" y1="20" x2="330" y2="120"/>
+                      </g>
+                      <!-- Y轴刻度 -->
+                      <text x="45" y="25" font-size="10" fill="#8c8c8c" text-anchor="end">160</text>
+                      <text x="45" y="70" font-size="10" fill="#8c8c8c" text-anchor="end">135</text>
+                      <text x="45" y="125" font-size="10" fill="#8c8c8c" text-anchor="end">110</text>
+                      <!-- X轴刻度 -->
+                      <text x="85" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-10</text>
+                      <text x="155" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-12</text>
+                      <text x="225" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-14</text>
+                      <text x="295" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-16</text>
+                      <text x="345" y="135" font-size="10" fill="#8c8c8c" text-anchor="middle">03-18</text>
+                      <!-- 胎心率正常范围 110-160：虚线 -->
+                      <polyline fill="none" stroke="#ff4d4f" stroke-width="1.5" stroke-dasharray="4 2" points="50,20 120,22 190,24 260,26 330,28"/>
+                      <polyline fill="none" stroke="#fa8c16" stroke-width="1.5" stroke-dasharray="4 2" points="50,120 120,118 190,116 260,114 330,112"/>
+                      <!-- 胎心率实际值 -->
+                      <polyline fill="none" stroke="#722ed1" stroke-width="2" points="50,75 120,70 190,68 260,72 330,65"/>
+                      <circle cx="50" cy="75" r="3" fill="#fff" stroke="#722ed1" stroke-width="1.5"/>
+                      <circle cx="120" cy="70" r="3" fill="#fff" stroke="#722ed1" stroke-width="1.5"/>
+                      <circle cx="190" cy="68" r="3" fill="#fff" stroke="#722ed1" stroke-width="1.5"/>
+                      <circle cx="260" cy="72" r="3" fill="#fff" stroke="#722ed1" stroke-width="1.5"/>
+                      <circle cx="330" cy="65" r="3" fill="#fff" stroke="#722ed1" stroke-width="1.5"/>
+                      <text x="50" y="69" font-size="10" fill="#333" text-anchor="middle">132</text>
+                      <text x="120" y="64" font-size="10" fill="#333" text-anchor="middle">135</text>
+                      <text x="190" y="62" font-size="10" fill="#333" text-anchor="middle">136</text>
+                      <text x="260" y="66" font-size="10" fill="#333" text-anchor="middle">134</text>
+                      <text x="330" y="59" font-size="10" fill="#333" text-anchor="middle">138</text>
+                    </svg>
+                  </div>
+                  <div class="chart-legend">
+                    <span><span style="display:inline-block;width:10px;height:0;border-top:2px dashed #ff4d4f;vertical-align:middle;margin-right:4px"></span>正常范围(110-160)</span>
+                    <span><span style="display:inline-block;width:10px;height:2px;background:#722ed1;vertical-align:middle;margin-right:4px"></span>胎心率</span>
+                  </div>
+                  <div class="chart-freq">建议每天监测一次，18:00</div>
+                </div>
+              </div>
+              
+              <!-- 血糖表格 -->
+              <div class="chart-card" style="margin-top: 20px;">
+                <div class="chart-card-title">血糖监测 (mmol/L)</div>
+                <div style="overflow-x: auto;">
+                  <table class="glucose-table">
+                    <thead>
+                      <tr>
+                        <th>日期</th>
+                        <th>空腹</th>
+                        <th>早餐后1h</th>
+                        <th>早餐后2h</th>
+                        <th>午餐前</th>
+                        <th>午餐后1h</th>
+                        <th>午餐后2h</th>
+                        <th>晚餐前</th>
+                        <th>晚餐后1h</th>
+                        <th>晚餐后2h</th>
+                        <th>睡前</th>
+                        <th>夜间</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>03-10</td>
+                        <td>5.2</td>
+                        <td></td>
+                        <td>6.8</td>
+                        <td></td>
+                        <td></td>
+                        <td>7.1</td>
+                        <td></td>
+                        <td></td>
+                        <td class="abnormal">10.7</td>
+                        <td></td>
+                        <td></td>
+                      </tr>
+                      <tr>
+                        <td>03-13</td>
+                        <td>5.0</td>
+                        <td>7.2</td>
+                        <td>6.5</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td>7.8</td>
+                        <td>5.8</td>
+                        <td></td>
+                      </tr>
+                      <tr>
+                        <td>03-16</td>
+                        <td>5.3</td>
+                        <td></td>
+                        <td>6.9</td>
+                        <td></td>
+                        <td>7.5</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="chart-freq">建议每天监测一次，早餐后1小时</div>
+              </div>
+              
+              <!-- 营养双柱图 -->
+              <div class="chart-card" style="margin-top: 20px;">
+                <div class="chart-card-title">营养摄入对比 (kcal/天)</div>
+                <div class="nutrition-bars">
+                  <div class="nutrition-day">
+                    <div class="nutrition-bars-wrap">
+                      <span class="nutrition-bar recommended" style="height: 100px;" title="应摄入 2000"></span>
+                      <span class="nutrition-bar actual" style="height: 85px;" title="实际 1700"></span>
+                    </div>
+                    <span class="nutrition-value-label">2000 / 1700</span>
+                    <span class="nutrition-day-label">03-14</span>
+                  </div>
+                  <div class="nutrition-day">
+                    <div class="nutrition-bars-wrap">
+                      <span class="nutrition-bar recommended" style="height: 100px;"></span>
+                      <span class="nutrition-bar actual" style="height: 92px;"></span>
+                    </div>
+                    <span class="nutrition-value-label">2000 / 1840</span>
+                    <span class="nutrition-day-label">03-15</span>
+                  </div>
+                  <div class="nutrition-day">
+                    <div class="nutrition-bars-wrap">
+                      <span class="nutrition-bar recommended" style="height: 100px;"></span>
+                      <span class="nutrition-bar actual nutrition-bar-empty" title="未上传饮食">暂无</span>
+                    </div>
+                    <span class="nutrition-value-label">2000 / --</span>
+                    <span class="nutrition-day-label">03-16</span>
+                  </div>
+                  <div class="nutrition-day">
+                    <div class="nutrition-bars-wrap">
+                      <span class="nutrition-bar recommended" style="height: 100px;"></span>
+                      <span class="nutrition-bar actual" style="height: 95px;"></span>
+                    </div>
+                    <span class="nutrition-value-label">2000 / 1900</span>
+                    <span class="nutrition-day-label">03-17</span>
+                  </div>
+                  <div class="nutrition-day">
+                    <div class="nutrition-bars-wrap">
+                      <span class="nutrition-bar recommended" style="height: 100px;"></span>
+                      <span class="nutrition-bar actual" style="height: 88px;"></span>
+                    </div>
+                    <span class="nutrition-value-label">2000 / 1760</span>
+                    <span class="nutrition-day-label">03-18</span>
+                  </div>
+                  <div class="nutrition-day">
+                    <div class="nutrition-bars-wrap">
+                      <span class="nutrition-bar recommended" style="height: 100px;"></span>
+                      <span class="nutrition-bar actual" style="height: 102px;"></span>
+                    </div>
+                    <span class="nutrition-value-label">2000 / 2040</span>
+                    <span class="nutrition-day-label">03-19</span>
+                  </div>
+                  <div class="nutrition-day">
+                    <div class="nutrition-bars-wrap">
+                      <span class="nutrition-bar recommended" style="height: 100px;"></span>
+                      <span class="nutrition-bar actual" style="height: 90px;"></span>
+                    </div>
+                    <span class="nutrition-value-label">2000 / 1800</span>
+                    <span class="nutrition-day-label">03-20</span>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:center;gap:20px;font-size:11px;color:#8c8c8c">
+                  <span><span style="display:inline-block;width:12px;height:12px;background:#91d5ff;border-radius:2px;vertical-align:middle;margin-right:4px"></span>应摄入</span>
+                  <span><span style="display:inline-block;width:12px;height:12px;background:#52c41a;border-radius:2px;vertical-align:middle;margin-right:4px"></span>实际摄入</span>
+                </div>
+                <div class="chart-freq">当下建议每日摄入能量 2300kcal</div>
+              </div>
+            </section>
+            
+            <!-- 4. 产检报告（产检后补充，打印不含） -->
+            <section class="section exam-report no-print">
+              <h2 class="section-title">产检报告（异常项）<span style="font-size:12px;color:#8c8c8c;font-weight:400;margin-left:8px">产检后补充，打印不含</span></h2>
+              <div class="exam-result">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>检查项</th>
+                      <th>结果</th>
+                      <th>参考范围</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>尿蛋白</td>
+                      <td class="abnormal">+</td>
+                      <td class="ref-range">阴性</td>
+                    </tr>
+                    <tr>
+                      <td>血红蛋白</td>
+                      <td class="abnormal">102 g/L</td>
+                      <td class="ref-range">110-150 g/L</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            
+            <!-- 5. 医嘱（产检后补充，打印不含） -->
+            <section class="section doctor-orders no-print">
+              <h2 class="section-title">医嘱 <span style="font-size:12px;color:#8c8c8c;font-weight:400;margin-left:8px">产检后补充，打印不含</span></h2>
+              <div class="advice-text">1. 注意休息，左侧卧位；2. 加强营养，适当补铁；3. 一周后复查尿常规；4. 如有头痛、视物模糊等不适及时就诊。</div>
+            </section>
+            
+            <!-- 6. 健康指导建议（产检后补充，打印不含） -->
+            <section class="section health-advice no-print">
+              <h2 class="section-title">健康指导建议 <span style="font-size:12px;color:#8c8c8c;font-weight:400;margin-left:8px">产检后补充，打印不含</span></h2>
+              <div class="advice-text">结合您本阶段的居家监测数据及本次产检结果，建议如下：
+
+1. 尿蛋白阳性需重视：请按医嘱一周后复查尿常规，期间注意休息，减少盐分摄入，监测血压变化。
+
+2. 轻度贫血：可增加含铁丰富食物（如红肉、动物肝脏、深色蔬菜），医生已开具铁剂，请按时服用，餐后服用可减轻胃肠道不适。
+
+3. 体重与血压控制良好：请继续保持目前的饮食和运动习惯，适量活动有助于缓解腰酸和水肿。
+
+4. 胎动正常：请继续保持每日自数胎动，如有异常及时就医。</div>
+            </section>
+            
+            <!-- 打印页脚 -->
+            <div class="print-footer" id="print-footer">孕期居家阶段性健康数据报告 · 仅供医生参考</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 打印预览弹窗 -->
+  <div class="print-modal" id="print-modal">
+    <div class="print-modal-content">
+      <div class="print-modal-header">
+        <h3>打印预览 · 孕期居家阶段性健康数据报告</h3>
+        <div>
+          <button class="btn btn-default" onclick="window.print()">直接打印</button>
+          <button class="btn btn-primary" onclick="closePrintPreview()" style="margin-left: 8px;">关闭</button>
+        </div>
+      </div>
+      <div class="print-modal-body" id="print-preview-body">
+        <!-- 打印预览内容与报告内容一致，但仅包含打印部分，由 JS 复制 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openPrintPreview() {
+      const content = document.getElementById('report-content');
+      const previewBody = document.getElementById('print-preview-body');
+      const clone = content.cloneNode(true);
+      // 排除产检报告、医嘱、健康指导建议（非打印内容）
+      clone.querySelectorAll('.exam-report, .doctor-orders, .health-advice').forEach(el => el.remove());
+      previewBody.innerHTML = '';
+      previewBody.appendChild(clone);
+      document.getElementById('print-modal').classList.add('show');
+    }
+    function closePrintPreview() {
+      document.getElementById('print-modal').classList.remove('show');
+    }
+  </script>
+</body>
+</html>
